@@ -67,6 +67,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 401 && token) onUnauthorized?.();
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
+  if (!res.ok && body === null && res.status >= 500)
+    // The Vite proxy answers with an empty 5xx when the backend is down or on another port.
+    throw new ApiError(res.status, "Cannot reach the DocMind backend. Is it running, on the port set in VITE_BACKEND_URL (default 8000)?");
   if (!res.ok) throw new ApiError(res.status, errorMessage(body, res.statusText));
   return body as T;
 }

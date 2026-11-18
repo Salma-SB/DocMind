@@ -35,6 +35,9 @@ function ConversationList({ projectId, activeId }: { projectId: number; activeId
       <Button className="mb-3 w-full" onClick={() => create.mutate()} loading={create.isPending}>
         <Plus className="h-4 w-4" /> New conversation
       </Button>
+      <div className="mb-2 space-y-1">
+        <ErrorBox error={create.error || rename.error || remove.error} />
+      </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
         {data?.length === 0 && <p className="px-2 text-xs text-slate-500">No conversations yet.</p>}
         {data?.map((c) => (

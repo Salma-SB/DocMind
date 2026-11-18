@@ -34,6 +34,7 @@ function ConversationsPanel({ projectId }: { projectId: number }) {
           <Plus className="h-4 w-4" /> New conversation
         </Button>
       </div>
+      <ErrorBox error={create.error || remove.error} />
       {isLoading ? (
         <PageLoader />
       ) : !data?.length ? (
