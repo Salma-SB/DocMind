@@ -1,10 +1,11 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile, status
 from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, owned_document, owned_project
 from app.models import Document, PipelineRun, utcnow
 from app.schemas import DocumentOut, UploadRejected, UploadResult
 from app.services import project_cleanup, storage
+from app.services.document_processing import process_document
 
 router = APIRouter(tags=["documents"])
 
@@ -45,7 +46,11 @@ def list_documents(project_id: int, user: CurrentUser, session: SessionDep):
     "/api/projects/{project_id}/documents", response_model=UploadResult, status_code=status.HTTP_201_CREATED
 )
 async def upload_documents(
-    project_id: int, user: CurrentUser, session: SessionDep, files: list[UploadFile] = File(...)
+    project_id: int,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    files: list[UploadFile] = File(...),
 ):
     project = owned_project(session, user, project_id)
     if len(files) > MAX_FILES_PER_UPLOAD:
@@ -74,12 +79,27 @@ async def upload_documents(
     session.commit()
     for d in accepted:
         session.refresh(d)
+        background.add_task(process_document, d.id)
     return UploadResult(accepted=[document_out(session, d) for d in accepted], rejected=rejected)
 
 
 @router.get("/api/documents/{document_id}", response_model=DocumentOut)
 def get_document(document_id: int, user: CurrentUser, session: SessionDep):
     return document_out(session, owned_document(session, user, document_id))
+
+
+@router.post("/api/documents/{document_id}/reprocess", response_model=DocumentOut, status_code=status.HTTP_202_ACCEPTED)
+def reprocess_document(document_id: int, user: CurrentUser, session: SessionDep, background: BackgroundTasks):
+    doc = owned_document(session, user, document_id)
+    if doc.status in {"queued", "processing"}:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Document is already being processed")
+    doc.status, doc.error, doc.current_stage = "queued", None, None
+    doc.updated_at = utcnow()
+    session.add(doc)
+    session.commit()
+    session.refresh(doc)
+    background.add_task(process_document, doc.id)
+    return document_out(session, doc)
 
 
 @router.delete("/api/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

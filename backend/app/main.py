@@ -9,9 +9,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, conversations, dashboard, documents, projects
+from app.api.routes import auth, conversations, dashboard, documents, projects, rag
 from app.core.config import DEV_JWT_SECRET, get_settings
 from app.core.db import init_db
+from app.services.document_processing import resume_pending
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -21,6 +22,7 @@ async def lifespan(_: FastAPI):
     init_db()
     if get_settings().jwt_secret == DEV_JWT_SECRET:
         logging.getLogger(__name__).warning("JWT_SECRET is the development default - set it in production!")
+    await resume_pending()
     yield
 
 
@@ -33,7 +35,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-for r in (auth, dashboard, projects, documents, conversations):
+for r in (auth, dashboard, projects, documents, conversations, rag):
     app.include_router(r.router)
 
 

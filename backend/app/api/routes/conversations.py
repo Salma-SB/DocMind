@@ -1,10 +1,11 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func
 from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep, owned_conversation, owned_project
-from app.models import Conversation, Message, utcnow
-from app.schemas import ConversationIn, ConversationOut, MessageOut
+from app.models import Conversation, Document, Message, utcnow
+from app.schemas import ConversationIn, ConversationOut, ExchangeOut, MessageIn, MessageOut
+from app.services import chat
 
 router = APIRouter(tags=["conversations"])
 
@@ -61,3 +62,19 @@ def delete_conversation(conversation_id: int, user: CurrentUser, session: Sessio
 def list_messages(conversation_id: int, user: CurrentUser, session: SessionDep):
     c = owned_conversation(session, user, conversation_id)
     return session.exec(select(Message).where(Message.conversation_id == c.id).order_by(Message.id)).all()
+
+
+@router.post("/api/conversations/{conversation_id}/messages", response_model=ExchangeOut)
+async def send_message(conversation_id: int, body: MessageIn, user: CurrentUser, session: SessionDep):
+    """Store the question, ask the RAG service (scoped to this conversation's project) and store the answer."""
+    conv = owned_conversation(session, user, conversation_id)
+    if body.document_ids:
+        owned_ids = set(
+            session.exec(
+                select(Document.id).where(Document.project_id == conv.project_id, Document.id.in_(body.document_ids))
+            ).all()
+        )
+        if owned_ids != set(body.document_ids):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "document_ids must belong to this project")
+    user_msg, assistant_msg = await chat.ask(session, conv, body.content, body.document_ids)
+    return ExchangeOut(user_message=user_msg, assistant_message=assistant_msg)

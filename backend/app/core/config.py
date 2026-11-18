@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     rag_service_key: str | None = None
     rag_timeout_seconds: float = 300.0
     rag_poll_interval_seconds: float = 1.5
+    ingest_max_seconds: float = 3600.0
 
     max_upload_mb: int = 50
     allowed_extensions: list[str] = [".pdf", ".txt", ".md"]
