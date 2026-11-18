@@ -29,7 +29,7 @@ router = APIRouter(prefix="/v1", dependencies=[Depends(require_service_key)])
 
 def _check_id(value: str, label: str) -> str:
     if not re.match(ID_PATTERN, value):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Invalid {label}")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Invalid {label}")
     return value
 
 
@@ -92,7 +92,7 @@ async def ingest(
             out.write(chunk)
     if size == 0:
         dest.unlink(missing_ok=True)
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Empty file")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Empty file")
 
     return get_job_manager().submit(dest, project_id, document_id, display_name)
 
@@ -130,7 +130,7 @@ def document_chunks(project_id: str, document_id: str):
 def chunk_embedding(project_id: str, chunk_id: str, full: bool = False):
     _check_id(project_id, "project_id")
     if not re.match(r"^[A-Za-z0-9_-]{1,64}$", chunk_id):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid chunk_id")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid chunk_id")
     vec = store.get_embedding(project_id, chunk_id)
     if vec is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Chunk not found")
