@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth
+from app.api.routes import auth, conversations, dashboard, documents, projects
 from app.core.config import DEV_JWT_SECRET, get_settings
 from app.core.db import init_db
 
@@ -33,7 +33,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(auth.router)
+for r in (auth, dashboard, projects, documents, conversations):
+    app.include_router(r.router)
 
 
 @app.get("/api/health", tags=["meta"])
