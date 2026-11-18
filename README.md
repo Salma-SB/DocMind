@@ -44,7 +44,7 @@ inspection of the original code and the defects fixed during restructuring.
 
 | Service | Responsibility | Port |
 |---------|---------------|------|
-| `frontend/` | UI: auth, dashboard, projects, drag-and-drop documents, pipeline visualisation, chat | 5173 (dev) / 8080 (docker) |
+| `frontend/` | UI: auth, dashboard, projects, drag-and-drop documents, pipeline visualisation, chat | 5173 |
 | `backend/` | Users & JWT auth, projects, documents, conversations, messages, stored pipeline runs, authorization, talks to the RAG service | 8000 |
 | `rag-service/` | Document processing, embeddings, ChromaDB, retrieval, LLM generation, per-stage tracing | 8001 |
 
@@ -90,8 +90,7 @@ DocMind/
 │   ├── evaluation/                         queries.py, baseline export, run_eval.py
 │   └── tests/
 ├── e2e/test_full_stack.py    End-to-end scenario against the running stack
-├── docs/                     Architecture inspection, API reference, sample paper
-└── docker-compose.yml
+└── docs/                     Architecture inspection, API reference, sample paper
 ```
 
 ## Setup
@@ -149,15 +148,6 @@ Start the three services above (three terminals), open
 <http://localhost:5173>, create an account, create a project, drop documents
 on it, and open a document to watch the pipeline run.
 
-With Docker (images were written and the compose file validated, but not built
-in this environment – see *Known limitations*):
-
-```bash
-cp rag-service/.env.example rag-service/.env   # GROQ_API_KEY, SERVICE_API_KEY
-cp backend/.env.example backend/.env           # JWT_SECRET, RAG_SERVICE_KEY
-docker compose up --build                      # http://localhost:8080
-```
-
 ### Ollama instead of Groq
 
 ```bash
@@ -165,7 +155,7 @@ ollama pull qwen2.5vl:7b                       # a vision model, image chunks ar
 # rag-service/.env
 LLM_PROVIDER=ollama
 OLLAMA_MODEL=qwen2.5vl:7b
-OLLAMA_BASE_URL=http://localhost:11434         # http://ollama:11434 with `docker compose --profile ollama`
+OLLAMA_BASE_URL=http://localhost:11434
 ```
 
 ### Configuration
@@ -220,8 +210,9 @@ passed (chunks identical to the notebook output), backend 19 passed, frontend
   Alembic setup yet.
 * **Auth**: access tokens only (no refresh tokens, email verification or rate
   limiting); the token is kept in `localStorage`.
-* **Not verified here**: Docker images (Docker daemon not running; the compose
-  file was validated with `docker compose config`) and the Ollama provider
-  (Ollama not installed). The Groq path is fully tested.
+* **Local only**: the application is meant to run locally (three processes);
+  there is no container / deployment configuration.
+* **Not verified here**: the Ollama provider (Ollama not installed). The Groq
+  path is fully tested.
 * LLM answers depend on the remote Groq model `qwen/qwen3.8-27b`; if it is
   retired, set `LLM_MODEL` to another vision-capable model.
