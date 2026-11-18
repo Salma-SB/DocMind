@@ -1,0 +1,25 @@
+# DocMind RAG service – versions pinned to the environment the notebook ran in.
+# System dependencies for hi_res PDF parsing: Tesseract OCR and Poppler on PATH.
+
+# API
+fastapi==0.162.5
+uvicorn==0.54.0
+python-multipart==0.0.32
+pydantic-settings==2.15.0
+python-dotenv==1.2.4
+
+# Ingestion & chunking (unstructured hi_res: layout model, table structure, OCR)
+unstructured[pdf]==0.18.32
+pdf2image==1.17.0
+pi_heif==1.4.0
+
+# LLM / LangChain
+langchain-core==1.7.0
+langchain-openai==1.7.2
+langchain-ollama==1.1.0
+langchain-chroma==1.1.0
+langchain-huggingface==1.2.3
+
+# Embeddings & vector store
+sentence-transformers==6.3.0
+chromadb==1.5.9
