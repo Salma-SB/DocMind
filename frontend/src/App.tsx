@@ -4,8 +4,10 @@ import { PageLoader } from "./components/ui";
 import { useAuth } from "./hooks/useAuth";
 import AuthPage from "./pages/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
+import DocumentPage from "./pages/DocumentPage";
 import ProjectDetailPage from "./pages/ProjectDetailPage";
 import ProjectsPage from "./pages/ProjectsPage";
+import RunPage from "./pages/RunPage";
 
 function Protected() {
   const { user, loading } = useAuth();
@@ -22,6 +24,8 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
+        <Route path="projects/:projectId/documents/:documentId" element={<DocumentPage />} />
+        <Route path="runs/:runId" element={<RunPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

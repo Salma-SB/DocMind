@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, MessagesSquare, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import clsx from "clsx";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import DocumentsPanel from "../components/DocumentsPanel";
+import RunsPanel from "../components/RunsPanel";
 import ProjectForm from "../components/ProjectForm";
-import { Button, Card, ConfirmButton, EmptyState, ErrorBox, PageLoader, StatusBadge } from "../components/ui";
+import { Button, Card, ConfirmButton, EmptyState, ErrorBox, PageLoader } from "../components/ui";
 import { timeAgo } from "../lib/format";
 import { api } from "../services/api";
 
@@ -26,7 +29,7 @@ function ConversationsPanel({ projectId }: { projectId: number }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Conversations</h2>
+        <p className="text-sm text-slate-500">Questions are answered only from this project's documents.</p>
         <Button variant="secondary" onClick={() => create.mutate()} loading={create.isPending}>
           <Plus className="h-4 w-4" /> New conversation
         </Button>
@@ -52,27 +55,6 @@ function ConversationsPanel({ projectId }: { projectId: number }) {
                 confirmLabel={`Delete conversation "${c.title}"?`}
               />
             </Link>
-          ))}
-        </Card>
-      )}
-    </section>
-  );
-}
-
-function DocumentsSummary({ projectId }: { projectId: number }) {
-  const { data } = useQuery({ queryKey: ["documents", projectId], queryFn: () => api.documents(projectId) });
-  return (
-    <section className="space-y-3">
-      <h2 className="text-base font-semibold">Documents</h2>
-      {!data?.length ? (
-        <p className="text-sm text-slate-500">No documents yet.</p>
-      ) : (
-        <Card className="divide-y divide-slate-100">
-          {data.map((d) => (
-            <div key={d.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-              <span className="min-w-0 flex-1 truncate">{d.filename}</span>
-              <StatusBadge status={d.status} />
-            </div>
           ))}
         </Card>
       )}
@@ -142,13 +124,38 @@ export function ProjectHeader({ projectId }: { projectId: number }) {
   );
 }
 
+const TABS = [
+  { id: "documents", label: "Documents" },
+  { id: "conversations", label: "Conversations" },
+  { id: "runs", label: "Pipeline runs" },
+] as const;
+
 export default function ProjectDetailPage() {
   const projectId = Number(useParams().projectId);
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get("tab") as (typeof TABS)[number]["id"]) || "documents";
   return (
-    <div className="mx-auto max-w-6xl space-y-8 p-6 lg:p-8">
+    <div className="mx-auto max-w-6xl space-y-6 p-6 lg:p-8">
       <ProjectHeader projectId={projectId} />
-      <DocumentsSummary projectId={projectId} />
-      <ConversationsPanel projectId={projectId} />
+      <div className="flex gap-1 border-b border-slate-200" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setParams({ tab: t.id })}
+            className={clsx(
+              "-mb-px border-b-2 px-4 py-2 text-sm font-medium",
+              tab === t.id ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-700",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "documents" && <DocumentsPanel projectId={projectId} />}
+      {tab === "conversations" && <ConversationsPanel projectId={projectId} />}
+      {tab === "runs" && <RunsPanel projectId={projectId} />}
     </div>
   );
 }
