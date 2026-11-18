@@ -142,6 +142,33 @@ npm install
 npm run dev                       # http://localhost:5173 (proxies /api to :8000)
 ```
 
+### Quick start on Windows (cmd) – one terminal per service
+
+Each service has **its own virtualenv**; activate the right one in each terminal.
+On this machine the RAG service uses the original `venv\` at the repository root
+and the backend uses `backend\.venv\`.
+
+```bat
+:: Terminal 1 – RAG service (port 8001)
+cd "C:\Users\salma\Documents\mes projets\RAG_Pipeline"
+venv\Scripts\activate.bat
+cd rag-service
+uvicorn app.main:app --port 8001
+
+:: Terminal 2 – Backend (port 8000)
+cd "C:\Users\salma\Documents\mes projets\RAG_Pipeline\backend"
+.venv\Scripts\activate.bat
+uvicorn app.main:app --port 8000
+
+:: Terminal 3 – Frontend (port 5173)
+cd "C:\Users\salma\Documents\mes projets\RAG_Pipeline\frontend"
+npm run dev
+```
+
+Without `backend\.env` the backend uses development defaults (a dev JWT secret,
+with a warning in the log). If you set `SERVICE_API_KEY` in the RAG service's
+env, set the same value as `RAG_SERVICE_KEY` in `backend\.env`.
+
 ### Run the complete application
 
 Start the three services above (three terminals), open
