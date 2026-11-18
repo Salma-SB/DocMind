@@ -1,0 +1,48 @@
+# DocMind – complete stack.
+#   cp rag-service/.env.example rag-service/.env   (set GROQ_API_KEY, SERVICE_API_KEY)
+#   cp backend/.env.example backend/.env           (set JWT_SECRET, RAG_SERVICE_KEY = SERVICE_API_KEY)
+#   docker compose up --build        → http://localhost:8080
+#   docker compose --profile ollama up --build   (adds a local Ollama server)
+
+services:
+  rag-service:
+    build: ./rag-service
+    env_file: ./rag-service/.env
+    volumes:
+      - rag-data:/data
+      - hf-cache:/hf-cache
+    expose: ["8001"]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      RAG_SERVICE_URL: http://rag-service:8001
+      CORS_ORIGINS: '["http://localhost:8080"]'
+    volumes:
+      - backend-data:/data
+    depends_on:
+      rag-service:
+        condition: service_healthy
+    expose: ["8000"]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.5.4
+    profiles: ["ollama"]
+    volumes:
+      - ollama:/root/.ollama
+    expose: ["11434"]
+
+volumes:
+  rag-data:
+  backend-data:
+  hf-cache:
+  ollama:
