@@ -104,7 +104,11 @@ function Thread({ projectId, conversationId }: { projectId: number; conversation
     },
   });
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages?.length, send.isPending]);
+  // Braces matter: an effect must not return anything but a cleanup function
+  // (recent browsers return a Promise from scrollIntoView).
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages?.length, send.isPending]);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();

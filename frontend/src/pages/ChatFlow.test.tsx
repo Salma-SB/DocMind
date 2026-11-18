@@ -45,7 +45,8 @@ const renderAt = (path: string) => {
 
 describe("new conversation flow", () => {
   beforeAll(() => {
-    Element.prototype.scrollIntoView = vi.fn();
+    // Recent Chrome returns a Promise from scrollIntoView; effects must not return it.
+    Element.prototype.scrollIntoView = vi.fn(() => Promise.resolve()) as any;
   });
 
   it("from the project page opens the chat interface", async () => {

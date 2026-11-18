@@ -35,7 +35,9 @@ export default function DocumentPage() {
   });
 
   // When a new run starts (reprocess), follow it.
-  useEffect(() => setRunId(null), [doc.data?.latest_run_id]);
+  useEffect(() => {
+    setRunId(null);
+  }, [doc.data?.latest_run_id]);
 
   if (doc.error) return <div className="p-8"><ErrorBox error={doc.error} /></div>;
   if (!doc.data) return <PageLoader />;
