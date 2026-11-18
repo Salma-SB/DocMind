@@ -2,7 +2,8 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { FolderKanban, LayoutDashboard, LogOut, Menu, MessagesSquare, X } from "lucide-react";
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import ErrorBoundary from "./ErrorBoundary";
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 
@@ -26,6 +27,7 @@ function RagStatus() {
 export default function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const location = useLocation();
 
   const sidebar = (
     <div className="flex h-full flex-col bg-slate-900 px-3 py-5 text-slate-200">
@@ -81,7 +83,9 @@ export default function Layout() {
           <span className="font-semibold">DocMind</span>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>
