@@ -18,7 +18,7 @@ from sqlmodel import Session, select
 from app.core.config import get_settings
 from app.core.db import get_engine
 from app.models import Document, utcnow
-from app.services import rag_client, storage
+from app.services import pipeline_runs, rag_client, storage
 from app.services.rag_client import RagServiceError
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,8 @@ def _update(document_id: int, **fields: Any) -> Document | None:
 
 
 def on_trace(document_id: int, project_id: int, trace: dict[str, Any]) -> None:
-    """Hook for persisting the live trace (implemented by pipeline tracking)."""
+    """Persist the live trace so the UI can show stage-by-stage progress."""
+    pipeline_runs.upsert_ingestion_run(document_id, project_id, trace)
 
 
 async def process_document(document_id: int) -> None:
@@ -60,6 +61,7 @@ async def process_document(document_id: int) -> None:
     except RagServiceError as e:
         _update(document_id, status="failed", error=str(e))
         return
+    on_trace(document_id, project_id, job.get("trace") or {})
     _update(document_id, rag_job_id=job["job_id"], status="processing" if job["status"] == "running" else "queued")
     await poll_job(document_id, project_id, job["job_id"])
 

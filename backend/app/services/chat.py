@@ -7,15 +7,15 @@ from typing import Any
 from sqlmodel import Session
 
 from app.models import Conversation, Message, utcnow
-from app.services import rag_client
+from app.services import pipeline_runs, rag_client
 from app.services.rag_client import RagServiceError
 
 DEFAULT_TITLE = "New conversation"
 
 
 def on_query_result(session: Session, conv: Conversation, result: dict[str, Any]) -> int | None:
-    """Hook for persisting the query trace; returns a pipeline run id (pipeline tracking)."""
-    return None
+    """Persist the retrieval → augmentation → generation trace of this answer."""
+    return pipeline_runs.create_query_run(session, conv.project_id, result.get("trace") or {})
 
 
 async def ask(

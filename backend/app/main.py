@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, conversations, dashboard, documents, projects, rag
+from app.api.routes import auth, conversations, dashboard, documents, pipeline, projects, rag
 from app.core.config import DEV_JWT_SECRET, get_settings
 from app.core.db import init_db
 from app.services.document_processing import resume_pending
@@ -35,7 +35,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-for r in (auth, dashboard, projects, documents, conversations, rag):
+for r in (auth, dashboard, projects, documents, conversations, pipeline, rag):
     app.include_router(r.router)
 
 

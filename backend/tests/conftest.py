@@ -63,7 +63,7 @@ class FakeRag:
         self.queries: list[dict] = []
         self.deleted: list[str] = []
 
-    def _stage_trace(self, status, error=None, current=None):
+    def _stage_trace(self, status, error=None, current=None, run_id=None):
         names = ["ingestion", "chunking", "summarization", "embeddings", "vector_storage"]
         st = []
         for n in names:
@@ -72,7 +72,7 @@ class FakeRag:
                 s = "running" if n == current else ("completed" if names.index(n) < names.index(current) else "pending")
             st.append({"name": n, "status": s, "input": {}, "output": {"stage": n}, "metadata": {}, "warnings": [],
                        "errors": [error] if (error and n == "ingestion") else [], "duration_ms": 1.0, "progress": None})
-        return {"run_id": "r" + _uuid.uuid4().hex[:8], "kind": "ingestion", "status": status, "error": error,
+        return {"run_id": run_id or "r" + _uuid.uuid4().hex[:8], "kind": "ingestion", "status": status, "error": error,
                 "current_stage": current, "duration_ms": 5.0, "stages": st}
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -84,20 +84,20 @@ class FakeRag:
             field = lambda n: _re.search(rf'name="{n}"\r\n\r\n([^\r]*)', body).group(1)  # noqa: E731
             pid, did, fname = field("project_id"), field("document_id"), field("filename")
             job_id = _uuid.uuid4().hex
-            self.jobs[job_id] = {"pid": pid, "did": did, "fname": fname, "polls": 0}
-            return httpx.Response(202, json={"job_id": job_id, "status": "queued", "trace": self._stage_trace("running", current="ingestion")})
+            self.jobs[job_id] = {"pid": pid, "did": did, "fname": fname, "polls": 0, "run": _uuid.uuid4().hex}
+            return httpx.Response(202, json={"job_id": job_id, "status": "queued", "trace": self._stage_trace("running", current="ingestion", run_id=self.jobs[job_id]["run"])})
         if method == "GET" and path.startswith("/v1/jobs/"):
             job = self.jobs.get(path.rsplit("/", 1)[1])
             if job is None:
                 return httpx.Response(404, json={"detail": "Job not found"})
             job["polls"] += 1
             if job["polls"] < 3:
-                return httpx.Response(200, json={"status": "running", "result": None, "trace": self._stage_trace("running", current="chunking")})
+                return httpx.Response(200, json={"status": "running", "result": None, "trace": self._stage_trace("running", current="chunking", run_id=job["run"])})
             if "fail" in job["fname"]:
                 err = "ValueError: No text could be extracted from the document."
-                return httpx.Response(200, json={"status": "failed", "result": {"status": "failed", "error": err}, "trace": self._stage_trace("failed", error=err)})
+                return httpx.Response(200, json={"status": "failed", "result": {"status": "failed", "error": err}, "trace": self._stage_trace("failed", error=err, run_id=job["run"])})
             self.chunks.setdefault(job["pid"], {})[job["did"]] = job["fname"]
-            return httpx.Response(200, json={"status": "completed", "trace": self._stage_trace("completed"),
+            return httpx.Response(200, json={"status": "completed", "trace": self._stage_trace("completed", run_id=job["run"]),
                                              "result": {"status": "completed", "chunk_count": 2, "page_count": 1, "document_summary": f"Summary of {job['fname']}"}})
         if method == "POST" and path == "/v1/query":
             q = _json.loads(request.content)
