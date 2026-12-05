@@ -214,32 +214,4 @@ Latest results ([docs/TEST_RESULTS.md](docs/TEST_RESULTS.md)): RAG 20 fast + 4 s
 passed (chunks identical to the notebook output), backend 19 passed, frontend
 10 passed, end-to-end 15 passed against the three live services.
 
-## Known limitations
-
-* **Speed**: `hi_res` parsing runs on CPU – about 3.5 min for the 11-page sample
-  paper, plus ~4 min of vision-LLM summaries for its 5 table/image chunks. Jobs
-  run one at a time (`MAX_CONCURRENT_JOBS=1`) to bound memory.
-* **Job registry is in memory** in the RAG service: if it restarts during
-  processing, the backend marks the document failed ("job lost") and it must be
-  reprocessed. Completed vectors are persisted in ChromaDB.
-* **Single-turn retrieval**: as in the original notebook, each question is
-  retrieved and answered independently; earlier messages of the conversation are
-  not sent to the LLM.
-* **Progress uses polling** (1.5–2 s), not WebSockets/SSE.
-* **Storage size**: as in the notebook, chunk images (base64) are kept in the
-  Chroma metadata, and full traces (including chunk images) are stored as JSON
-  in the backend database.
-* **Document summary** uses the first 12 000 characters of the enhanced chunk
-  contents (`DOCUMENT_SUMMARY_MAX_INPUT_CHARS`); the notebook had no document
-  summary, this is an addition.
-* **Formats**: PDF, TXT and Markdown only.
-* **Schema migrations**: tables are created with `create_all`; there is no
-  Alembic setup yet.
-* **Auth**: access tokens only (no refresh tokens, email verification or rate
-  limiting); the token is kept in `localStorage`.
-* **Local only**: the application is meant to run locally (three processes);
-  there is no container / deployment configuration.
-* **Not verified here**: the Ollama provider (Ollama not installed). The Groq
-  path is fully tested.
-* LLM answers depend on the remote Groq model `qwen/qwen3.8-27b`; if it is
-  retired, set `LLM_MODEL` to another vision-capable model.
+her vision-capable model.
