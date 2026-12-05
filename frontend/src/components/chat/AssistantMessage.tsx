@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Bot, FileText, Workflow } from "lucide-react";
+import { AlertTriangle, Bot, ChevronDown, FileText, Layers, Workflow } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { formatDuration, pagesLabel } from "../../lib/format";
@@ -18,7 +18,7 @@ function RetrievedChunks({ runId }: { runId: number }) {
   const results: any[] = retrieval?.output.results ?? [];
   if (!results.length) return <p className="text-xs text-slate-500">No chunks were retrieved.</p>;
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 motion-safe:animate-fade-in">
       <p className="text-xs text-slate-500">
         {retrieval?.metadata.search_type} search · k={retrieval?.metadata.k} · {retrieval?.output.collection_count} vectors in project ·{" "}
         {formatDuration(retrieval?.duration_ms)}
@@ -45,7 +45,7 @@ function TraceModal({ runId, onClose }: { runId: number; onClose: () => void }) 
   const { data } = useQuery({ queryKey: ["run", runId], queryFn: () => api.run(runId) });
   return (
     <Modal open wide onClose={onClose} title={`Execution trace #${runId}`}>
-      <div className="-mx-5 -mb-5 max-h-[75vh] overflow-y-auto bg-slate-50 p-5">
+      <div className="-mx-6 -mb-6 max-h-[75vh] overflow-y-auto rounded-b-2xl border-t border-slate-100 bg-slate-50 p-6">
         {data ? <PipelineView trace={data.trace} /> : <Spinner />}
       </div>
     </Modal>
@@ -61,33 +61,54 @@ export default function AssistantMessage({ message }: { message: Message }) {
 
   return (
     <div className="flex gap-3">
-      <div className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", failed ? "bg-rose-100 text-rose-600" : "bg-indigo-100 text-indigo-600")}>
+      <div
+        className={clsx(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+          failed ? "bg-rose-100 text-rose-600 ring-2 ring-white" : "bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20",
+        )}
+      >
         {failed ? <AlertTriangle className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
       </div>
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className={clsx("markdown rounded-2xl rounded-tl-sm border px-4 py-3 text-sm", failed ? "border-rose-200 bg-rose-50 text-rose-800" : "border-slate-200 bg-white")}>
+      <div className="min-w-0 flex-1 space-y-2.5">
+        <div
+          className={clsx(
+            "markdown rounded-2xl rounded-tl-sm border px-4 py-3 text-sm shadow-sm",
+            failed ? "border-rose-200 bg-rose-50 text-rose-800" : "border-slate-200 bg-white text-slate-800",
+          )}
+        >
           <ReactMarkdown>{message.content}</ReactMarkdown>
         </div>
         {sources.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-slate-500">Sources:</span>
+            <span className="text-xs font-medium text-slate-500">Sources:</span>
             {sources.map((c) => (
               <span
                 key={c.chunk_id}
                 title={c.excerpt}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700"
+                className="inline-flex cursor-default items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:text-indigo-700"
               >
-                <FileText className="h-3 w-3 text-slate-400" />[{c.index}] {c.filename} {pagesLabel(c.pages)}
+                <FileText className="h-3 w-3 text-indigo-400" />[{c.index}] {c.filename} {pagesLabel(c.pages)}
               </span>
             ))}
           </div>
         )}
         {message.pipeline_run_id && (
-          <div className="flex gap-3 text-xs">
-            <button className="text-indigo-600 hover:underline" onClick={() => setShowChunks(!showChunks)}>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <button
+              className={clsx(
+                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium transition",
+                showChunks ? "bg-indigo-50 text-indigo-700" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
+              )}
+              onClick={() => setShowChunks(!showChunks)}
+            >
+              <Layers className="h-3.5 w-3.5" />
               {showChunks ? "Hide" : "Show"} retrieved chunks
+              <ChevronDown className={clsx("h-3.5 w-3.5 transition-transform", showChunks && "rotate-180")} />
             </button>
-            <button className="inline-flex items-center gap-1 text-indigo-600 hover:underline" onClick={() => setShowTrace(true)}>
+            <button
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              onClick={() => setShowTrace(true)}
+            >
               <Workflow className="h-3.5 w-3.5" /> Inspect RAG trace
             </button>
           </div>

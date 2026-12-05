@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 export function KV({ items }: { items: [string, ReactNode][] }) {
@@ -8,8 +8,8 @@ export function KV({ items }: { items: [string, ReactNode][] }) {
       {items
         .filter(([, v]) => v !== undefined && v !== null && v !== "")
         .map(([k, v]) => (
-          <div key={k} className="min-w-0 rounded-lg bg-slate-50 px-3 py-2">
-            <dt className="truncate text-xs text-slate-500">{k}</dt>
+          <div key={k} className="min-w-0 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-100">
+            <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{k}</dt>
             <dd className="truncate text-sm font-medium text-slate-900" title={typeof v === "string" ? v : undefined}>
               {v}
             </dd>
@@ -32,17 +32,17 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded-lg border border-slate-200">
+    <div className={clsx("overflow-hidden rounded-xl border transition", open ? "border-slate-300 shadow-sm" : "border-slate-200")}>
       <button
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50"
+        className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm transition hover:bg-slate-50"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {open ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
+        <ChevronRight className={clsx("h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200", open && "rotate-90")} />
         <span className="min-w-0 flex-1">{title}</span>
         {right}
       </button>
-      {open && <div className="border-t border-slate-200 p-3">{children}</div>}
+      {open && <div className="border-t border-slate-100 p-3.5 motion-safe:animate-fade-in">{children}</div>}
     </div>
   );
 }
@@ -89,8 +89,8 @@ export function ScoreBar({ value }: { value: number | null }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200">
-        <div className="h-full rounded-full bg-indigo-500" style={{ width: `${pct}%` }} />
+      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${pct}%` }} />
       </div>
       <span className="font-mono text-xs tabular-nums">{value.toFixed(4)}</span>
     </div>
@@ -105,5 +105,5 @@ export function Chip({ children, tone = "slate" }: { children: ReactNode; tone?:
     emerald: "bg-emerald-50 text-emerald-700",
     rose: "bg-rose-50 text-rose-700",
   };
-  return <span className={clsx("inline-flex rounded px-1.5 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
+  return <span className={clsx("inline-flex rounded-md px-1.5 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
 }
