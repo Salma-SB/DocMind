@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import auth, conversations, dashboard, documents, pipeline, projects, rag
 from app.core.config import DEV_JWT_SECRET, get_settings
 from app.core.db import init_db
+from app.frontend import mount_frontend
 from app.services.document_processing import resume_pending
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -42,3 +43,8 @@ for r in (auth, dashboard, projects, documents, conversations, pipeline, rag):
 @app.get("/api/health", tags=["meta"])
 def health():
     return {"status": "ok", "service": settings.app_name}
+
+
+# Registered last so the SPA catch-all never shadows an API route.
+if settings.static_dir:
+    mount_frontend(app, settings.static_dir)

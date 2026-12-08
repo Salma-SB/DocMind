@@ -1,5 +1,7 @@
 # DocMind
 
+[![CI](https://github.com/Salma-SB/DocMind/actions/workflows/ci.yml/badge.svg)](https://github.com/Salma-SB/DocMind/actions/workflows/ci.yml)
+
 Project-based document Q&A built on a **multimodal RAG pipeline**, with every
 stage of the pipeline visible in the UI.
 
@@ -208,10 +210,63 @@ cd frontend    && npm test               # components and helpers
 # full stack (all three services running):
 E2E_BASE_URL=http://localhost:5173 backend/.venv/Scripts/python -m pytest e2e -s
 cd rag-service && python -m evaluation.run_eval   # the 24 questions of evaluation/queries.py
+cd rag-service && python -m evaluation.score_eval # the same questions, scored automatically (see below)
 ```
+
+Every push and pull request runs the backend, RAG service (offline, LLM test
+double), evaluation scorer and frontend suites in GitHub Actions, then builds the
+Docker image and smoke-tests it (UI served, API up, RAG service reachable).
 
 Latest results ([docs/TEST_RESULTS.md](docs/TEST_RESULTS.md)): RAG 20 fast + 4 slow
 passed (chunks identical to the notebook output), backend 19 passed, frontend
 10 passed, end-to-end 15 passed against the three live services.
 
 her vision-capable model.
+
+## Evaluation: measuring answer quality
+
+`rag-service/evaluation/score_eval.py` runs the 24 questions of
+[`queries.py`](rag-service/evaluation/queries.py) (text, numbers, tables,
+figures, and out-of-scope questions) against the Transformer paper and scores
+every answer with an LLM judge:
+
+| Metric | Question it answers |
+|---|---|
+| Correctness | Does the answer match the expected answer? (1 / 0.5 / 0) |
+| Faithfulness | Is every claim supported by the retrieved chunks, i.e. no hallucination? |
+| Context recall | Did retrieval bring back the information needed? Separates retrieval failures from generation failures. |
+| Refusal accuracy | Does the RAG say "I don't have enough information" for out-of-scope questions? |
+| False refusals | Does it wrongly refuse answerable questions? |
+
+It compares retrieval settings (`mmr k=3`, `similarity k=3`, `mmr k=5` by
+default) and writes [`rag-service/evaluation/REPORT.md`](rag-service/evaluation/REPORT.md).
+
+```bash
+cd rag-service
+python -m evaluation.score_eval                       # ingest the paper, score 3 configurations
+python -m evaluation.score_eval --skip-ingest --configs mmr:3,mmr:8
+JUDGE_MODEL=<stronger-groq-model> python -m evaluation.score_eval --skip-ingest
+```
+
+## Deployment
+
+The [`Dockerfile`](Dockerfile) builds one image with the three parts: the
+frontend is built with Node and served by the backend on the same origin, and
+the RAG service runs inside the container on `127.0.0.1:8001`, reachable only by
+the backend through a per-container random service key.
+
+```bash
+docker build -t docmind .
+docker run -p 7860:7860 -e GROQ_API_KEY=... -e JWT_SECRET=<32+ random chars> docmind
+# open http://localhost:7860
+```
+
+**Hugging Face Spaces** (free CPU tier, 16 GB RAM, enough for hi_res parsing):
+[`.github/workflows/deploy-hf.yml`](.github/workflows/deploy-hf.yml) pushes
+every commit on `master` to a Docker Space. One-time setup:
+
+1. Create a Space with the **Docker** SDK, and add the Space secrets `GROQ_API_KEY` and `JWT_SECRET`.
+2. In this GitHub repository, add the Actions secret `HF_TOKEN` (a Hugging Face token with write access) and the Actions variable `HF_SPACE` (`<user>/<space>`).
+
+Data on a free Space is not persistent: accounts and documents are reset when
+the Space restarts, which suits a demo.
