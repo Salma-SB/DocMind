@@ -1,0 +1,57 @@
+name: Deploy to Hugging Face Spaces
+
+# Pushes the repository to a Docker Space, which builds and runs the Dockerfile.
+# One-time setup (repository Settings → Secrets and variables → Actions):
+#   secret   HF_TOKEN  – Hugging Face access token with write permission
+#   variable HF_SPACE  – the Space id, e.g. your-username/docmind
+# The Space itself needs the secrets GROQ_API_KEY and JWT_SECRET (Space settings).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hf
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ vars.HF_SPACE != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Space snapshot
+        run: |
+          mkdir -p /tmp/space
+          # Spaces reject binary files pushed without Git LFS/Xet; the demo does not need the PDF.
+          git archive HEAD | tar -x -C /tmp/space
+          rm -f /tmp/space/docs/*.pdf
+          {
+            printf -- '---\n'
+            printf 'title: DocMind\n'
+            printf 'emoji: 📄\n'
+            printf 'colorFrom: indigo\n'
+            printf 'colorTo: blue\n'
+            printf 'sdk: docker\n'
+            printf 'app_port: 7860\n'
+            printf 'pinned: false\n'
+            printf 'short_description: Multimodal RAG document Q&A with visible pipeline\n'
+            printf -- '---\n\n'
+            cat README.md
+          } > /tmp/space/README.md
+
+      - name: Push to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          cd /tmp/space
+          git init -q -b main
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7} from GitHub"
+          HF_USER="${HF_SPACE%%/*}"
+          git push --force "https://${HF_USER}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

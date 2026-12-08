@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     ingest_max_seconds: float = 3600.0
 
     max_upload_mb: int = 50
+    # Built frontend (frontend/dist) served by the backend in the Docker image; unset in development.
+    static_dir: Path | None = None
     allowed_extensions: list[str] = [".pdf", ".txt", ".md"]
 
     @property
