@@ -23,8 +23,9 @@ RUN apt-get update \
 RUN useradd -m -u 1000 user
 WORKDIR /app
 
-# CPU-only PyTorch first: avoids pulling ~2 GB of CUDA libraries.
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+# CPU-only PyTorch + torchvision first, from the same index so their builds match
+# (a torchvision from PyPI breaks with "operator torchvision::nms does not exist").
+RUN pip install --no-cache-dir torch torchvision --extra-index-url https://download.pytorch.org/whl/cpu
 COPY rag-service/requirements.txt rag-service/requirements.txt
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r rag-service/requirements.txt -r backend/requirements.txt
